@@ -22,7 +22,23 @@ pp = PrettyPrinter(indent=4)
 API_KEY = os.getenv('API_KEY')
 API_URL = 'http://api.openweathermap.org/data/2.5/weather'
 
+def get_letter_for_units(units):
+    return 'F' if units == 'imperial' else 'C' if units == 'metric' else 'K'
 
+def fetch_weather(city, units):
+    params = {
+        'q': city,
+        'appid': API_KEY,
+        'units': units
+    }
+    result_json = requests.get(API_URL, params=params).json()
+    return {
+        'city': result_json.get('name'),
+        'temp': result_json['main']['temp'],
+        'humidity': result_json['main']['humidity'],
+        'wind_speed': result_json['wind']['speed'],
+        'sunset': datetime.fromtimestamp(result_json['sys']['sunset'])
+    }
 ################################################################################
 ## ROUTES
 ################################################################################
@@ -36,9 +52,6 @@ def home():
     }
     return render_template('home.html', **context)
 
-def get_letter_for_units(units):
-    """Returns a shorthand letter for the given units."""
-    return 'F' if units == 'imperial' else 'C' if units == 'metric' else 'K'
 
 @app.route('/weather')
 def results():
@@ -85,14 +98,18 @@ def results():
     return render_template('results.html', **context)
 
 
+
 @app.route('/weather/comparison')
 def comparison_results():
     """Displays the relative weather for 2 different cities."""
     # TODO: Use 'request.args' to retrieve the cities & units from the query
     # parameters.
-    city1 = ''
-    city2 = ''
-    units = ''
+    city1 = request.args.get('city1')
+    city2 = request.args.get('city2')
+    units = request.args.get('units', 'imperial')
+
+    city1_info = fetch_weather(city1, units)
+    city2_info = fetch_weather(city2, units)
 
     # TODO: Make 2 API calls, one for each city. HINT: You may want to write a 
     # helper function for this!
@@ -103,6 +120,9 @@ def comparison_results():
     # HINT: It may be useful to create 2 new dictionaries, `city1_info` and 
     # `city2_info`, to organize the data.
     context = {
+        'city1': city1_info,
+        'city2': city2_info,
+        'units_letter': get_letter_for_units(units)
 
     }
 
